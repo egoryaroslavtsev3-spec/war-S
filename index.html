@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Война мечами ⚔️</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #1e1e2f 0%, #2a2a40 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+            padding: 16px;
+        }
+
+        .game-container {
+            max-width: 500px;
+            width: 100%;
+            background: rgba(20, 20, 35, 0.8);
+            backdrop-filter: blur(10px);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+
+        /* Шапка */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid rgba(255, 215, 0, 0.3);
+        }
+
+        .player-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .avatar {
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(45deg, #ffd700, #ffa500);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #1e1e2f;
+            border: 3px solid #fff;
+        }
+
+        .stats {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .player-name {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffd700;
+        }
+
+        .player-level {
+            font-size: 14px;
+            color: #a0a0c0;
+        }
+
+        .resources {
+            display: flex;
+            gap: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px 15px;
+            border-radius: 40px;
+        }
+
+        .resource {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 600;
+        }
+
+        .resource img {
+            width: 24px;
+            height: 24px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+        }
+
+        /* Арена */
+        .arena {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 215, 0, 0.2);
+        }
+
+        .fighters {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .fighter {
+            text-align: center;
+            position: relative;
+        }
+
+        .fighter-sword {
+            font-size: 64px;
+            filter: drop-shadow(0 0 15px rgba(255, 215, 0, 0.5));
+            transition: transform 0.2s;
+        }
+
+        .fighter.sword-attack .fighter-sword {
+            transform: rotate(-30deg) translateX(-10px);
+        }
+
+        .fighter.bot .fighter-sword {
+            transform: scaleX(-1);
+        }
+
+        .fighter.bot.sword-attack .fighter-sword {
+            transform: scaleX(-1) rotate(30deg) translateX(10px);
+        }
+
+        .fighter-name {
+            font-size: 16px;
+            font-weight: 600;
+            margin-top: 5px;
+            color: #ffd700;
+        }
+
+        .hp-bar {
+            width: 120px;
+            height: 12px;
+            background: #400;
+            border-radius: 20px;
+            margin: 8px auto;
+            overflow: hidden;
+            border: 1px solid #ffd700;
+        }
+
+        .hp-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #0f0, #ff0);
+            transition: width 0.3s;
+        }
+
+        .hp-text {
+            font-size: 14px;
+            font-weight: 600;
+            color: #ffd700;
+        }
+
+        .vs {
+            font-size: 28px;
+            font-weight: bold;
+            color: #ffd700;
+            text-shadow: 0 0 15px rgba(255, 215, 0, 0.8);
+        }
+
+        /* Лог битвы */
+        .battle-log {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 16px;
+            padding: 15px;
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 14px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+            margin-bottom: 15px;
+        }
+
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 4px 8px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 8px;
+            animation: fadeIn 0.3s;
+        }
+
+        .log-entry.player-hit {
+            border-left: 3px solid #4caf50;
+        }
+
+        .log-entry.bot-hit {
+            border-left: 3px solid #f44336;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Кнопки управления */
+        .controls {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 16px;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            transform: translateY(4px);
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+            pointer-events: none;
+        }
+
+        .btn-attack {
+            background: linear-gradient(45deg, #ffd700, #ffaa00);
+            color: #1e1e2f;
+        }
+
+        .btn-rest {
+            background: linear-gradient(45deg, #4caf50, #45a049);
+            color: white;
+        }
+
+        .btn-next {
+            background: linear-gradient(45deg, #2196f3, #1976d2);
+            color: white;
+        }
+
+        /* Магазин */
+        .shop {
+            margin-top: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 20px;
+            padding: 15px;
+        }
+
+        .shop-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #ffd700;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .shop-items {
+            display: flex;
+            gap: 10px;
+        }
+
+        .shop-item {
+            flex: 1;
+            background: rgba(255, 215, 0, 0.1);
+            border: 1px solid rgba(255, 215, 0, 0.3);
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .shop-item:hover {
+            background: rgba(255, 215, 0, 0.2);
+            transform: scale(1.02);
+        }
+
+        .shop-item:active {
+            transform: scale(0.98);
+        }
+
+        .shop-item-icon {
+            font-size: 32px;
+            margin-bottom: 5px;
+        }
+
+        .shop-item-name {
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .shop-item-price {
+            font-size: 12px;
+            color: #ffd700;
+            margin-top: 5px;
+        }
+
+        .shop-item.disabled {
+            opacity: 0.3;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Шапка профиля -->
+        <div class="header">
+            <div class="player-info">
+                <div class="avatar" id="playerAvatar">⚔️</div>
+                <div class="stats">
+                    <span class="player-name" id="playerName">Воин</span>
+                    <span class="player-level" id="playerLevel">Уровень 1</span>
+                </div>
+            </div>
+            <div class="resources">
+                <div class="resource">
+                    <span>🪙</span>
+                    <span id="goldAmount">100</span>
+                </div>
+                <div class="resource">
+                    <span>⚔️</span>
+                    <span id="swordLevel">1</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Арена -->
+        <div class="arena">
+            <div class="fighters">
+                <div class="fighter" id="playerFighter">
+                    <div class="fighter-sword" id="playerSword">⚔️</div>
+                    <div class="fighter-name" id="playerFighterName">Ваш воин</div>
+                    <div class="hp-bar">
+                        <div class="hp-fill" id="playerHpFill" style="width: 100%"></div>
+                    </div>
+                    <div class="hp-text" id="playerHpText">100/100</div>
+                </div>
+                <div class="vs">VS</div>
+                <div class="fighter bot" id="botFighter">
+                    <div class="fighter-sword" id="botSword">⚔️</div>
+                    <div class="fighter-name" id="botName">Гоблин</div>
+                    <div class="hp-bar">
+                        <div class="hp-fill" id="botHpFill" style="width: 100%"></div>
+                    </div>
+                    <div class="hp-text" id="botHpText">80/80</div>
+                </div>
+            </div>
+
+            <!-- Лог битвы -->
+            <div class="battle-log" id="battleLog">
+                <div class="log-entry">⚔️ Бой начинается!</div>
+                <div class="log-entry">👹 Гоблин готов к бою</div>
+            </div>
+        </div>
+
+        <!-- Кнопки управления -->
+        <div class="controls">
+            <button class="btn btn-attack" id="attackBtn">⚔️ Атака</button>
+            <button class="btn btn-rest" id="restBtn">🛡️ Отдых</button>
+            <button class="btn btn-next" id="nextBtn">👹 След. бой</button>
+        </div>
+
+        <!-- Магазин улучшений -->
+        <div class="shop">
+            <div class="shop-title">
+                <span>🛒</span> Лавка оружейника
+            </div>
+            <div class="shop-items">
+                <div class="shop-item" id="upgradeSword" onclick="buyUpgrade('sword')">
+                    <div class="shop-item-icon">⚔️</div>
+                    <div class="shop-item-name">Улучшить меч</div>
+                    <div class="shop-item-price" id="swordPrice">50 🪙</div>
+                </div>
+                <div class="shop-item" id="upgradeHp" onclick="buyUpgrade('hp')">
+                    <div class="shop-item-icon">❤️</div>
+                    <div class="shop-item-name">Здоровье</div>
+                    <div class="shop-item-price" id="hpPrice">30 🪙</div>
+                </div>
+                <div class="shop-item" id="upgradeRegen" onclick="buyUpgrade('regen')">
+                    <div class="shop-item-icon">🔄</div>
+                    <div class="shop-item-name">Регенерация</div>
+                    <div class="shop-item-price" id="regenPrice">40 🪙</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram Mini App
+        const tg = window.Telegram.WebApp;
+        tg.expand();
+        tg.ready();
+        
+        // Данные игрока
+        let player = {
+            name: tg.initDataUnsafe?.user?.first_name || 'Воин',
+            maxHp: 100,
+            currentHp: 100,
+            level: 1,
+            gold: 100,
+            swordLevel: 1,
+            regenLevel: 1
+        };
+
+        // Боты
+        const bots = [
+            { name: '👹 Гоблин', maxHp: 80, damage: 12, reward: 20 },
+            { name: '🧝 Эльф', maxHp: 100, damage: 15, reward: 30 },
+            { name: '👺 Орк', maxHp: 150, damage: 20, reward: 50 },
+            { name: '🐉 Дракон', maxHp: 200, damage: 25, reward: 100 }
+        ];
+
+        let currentBotIndex = 0;
+        let currentBot = {
+            ...bots[currentBotIndex],
+            currentHp: bots[currentBotIndex].maxHp
+        };
+
+        // Цены в магазине
+        const prices = {
+            sword: 50,
+            hp: 30,
+            regen: 40
+        };
+
+        // Обновление интерфейса
+        function updateUI() {
+            // Профиль
+            document.getElementById('playerName').textContent = player.name;
+            document.getElementById('playerLevel').textContent = `Уровень ${player.level}`;
+            document.getElementById('goldAmount').textContent = player.gold;
+            document.getElementById('swordLevel').textContent = player.swordLevel;
+            
+            // Здоровье игрока
+            const playerHpPercent = (player.currentHp / player.maxHp) * 100;
+            document.getElementById('playerHpFill').style.width = `${playerHpPercent}%`;
+            document.getElementById('playerHpText').textContent = `${player.currentHp}/${player.maxHp}`;
+            
+            // Здоровье бота
+            const botHpPercent = (currentBot.currentHp / currentBot.maxHp) * 100;
+            document.getElementById('botHpFill').style.width = `${botHpPercent}%`;
+            document.getElementById('botHpText').textContent = `${currentBot.currentHp}/${currentBot.maxHp}`;
+            document.getElementById('botName').textContent = currentBot.name;
+
+            // Цены в магазине
+            document.getElementById('swordPrice').textContent = `${prices.sword} 🪙`;
+            document.getElementById('hpPrice').textContent = `${prices.hp} 🪙`;
+            document.getElementById('regenPrice').textContent = `${prices.regen} 🪙`;
+
+            // Блокировка кнопок
+            const attackBtn = document.getElementById('attackBtn');
+            const restBtn = document.getElementById('restBtn');
+            const nextBtn = document.getElementById('nextBtn');
+
+            if (player.currentHp <= 0) {
+                attackBtn.disabled = true;
+                restBtn.disabled = true;
+                nextBtn.disabled = false;
+            } else if (currentBot.currentHp <= 0) {
+                attackBtn.disabled = true;
+                restBtn.disabled = true;
+                nextBtn.disabled = false;
+            } else {
+                attackBtn.disabled = false;
+                restBtn.disabled = false;
+                nextBtn.disabled = true;
+            }
+
+            // Проверка доступности улучшений
+            document.getElementById('upgradeSword').classList.toggle('disabled', player.gold < prices.sword);
+            document.getElementById('upgradeHp').classList.toggle('disabled', player.gold < prices.hp);
+            document.getElementById('upgradeRegen').classList.toggle('disabled', player.gold < prices.regen);
+        }
+
+        // Добавление записи в лог
+        function addLog(message, type = '') {
+            const log = document.getElementById('battleLog');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = message;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+            
+            // Ограничим количество записей
+            while (log.children.length > 8) {
+                log.removeChild(log.firstChild);
+            }
+        }
+
+        // Анимация атаки
+        function animateAttack(isPlayer) {
+            if (isPlayer) {
+                document.getElementById('playerFighter').classList.add('sword-attack');
+                setTimeout(() => {
+                    document.getElementById('playerFighter').classList.remove('sword-attack');
+                }, 200);
+            } else {
+                document.getElementById('botFighter').classList.add('sword-attack');
+                setTimeout(() => {
+                    document.getElementById('botFighter').classList.remove('sword-attack');
+                }, 200);
+            }
+        }
+
+        // Атака игрока
+        function playerAttack() {
+            if (player.currentHp <= 0 || currentBot.currentHp <= 0) return;
+
+            // Расчет урона игрока
+            const playerDamage = 15 + (player.swordLevel * 5);
+            const actualDamage = Math.min(currentBot.currentHp, playerDamage);
+            
+            currentBot.currentHp -= playerDamage;
+            if (currentBot.currentHp < 0) currentBot.currentHp = 0;
+
+            animateAttack(true);
+            addLog(`✨ Вы нанесли ${actualDamage} урона!`, 'player-hit');
+
+            // Если бот умер
+            if (currentBot.currentHp <= 0) {
+                addLog(`🏆 Вы победили ${currentBot.name}!`, 'player-hit');
+                player.gold += currentBot.reward;
+                player.level++;
+                
+                // Шанс выпадения дополнительного золота
+                if (Math.random() > 0.5) {
+                    const bonusGold = Math.floor(Math.random() * 20) + 10;
+                    player.gold += bonusGold;
+                    addLog(`💰 Найдено ${bonusGold} дополнительного золота!`);
+                }
+                
+                updateUI();
+                return;
+            }
+
+            // Ответ бота
+            setTimeout(() => {
+                if (currentBot.currentHp > 0 && player.currentHp > 0) {
+                    botAttack();
+                }
+            }, 400);
+        }
+
+        // Атака бота
+        function botAttack() {
+            if (player.currentHp <= 0 || currentBot.currentHp <= 0) return;
+
+            const botDamage = currentBot.damage;
+            const actualDamage = Math.min(player.currentHp, botDamage);
+            
+            player.currentHp -= botDamage;
+            if (player.currentHp < 0) player.currentHp = 0;
+
+            animateAttack(false);
+            addLog(`💢 ${currentBot.name} нанес ${actualDamage} урона!`, 'bot-hit');
+
+            // Если игрок умер
+            if (player.currentHp <= 0) {
+                addLog('💀 Вы погибли... Отдохните и попробуйте снова!', 'bot-hit');
+            }
+
+            updateUI();
+        }
+
+        // Отдых (восстановление здоровья)
+        function rest() {
+            if (player.currentHp <= 0 || currentBot.currentHp <= 0) return;
+
+            const regenAmount = 20 + (player.regenLevel * 5);
+            const oldHp = player.currentHp;
+            player.currentHp = Math.min(player.maxHp, player.currentHp + regenAmount);
+            
+            addLog(`💚 Восстановлено ${player.currentHp - oldHp} здоровья`, 'player-hit');
+            updateUI();
+
+            // Бот атакует во время отдыха
+            setTimeout(() => {
+                if (currentBot.currentHp > 0 && player.currentHp > 0) {
+                    botAttack();
+                }
+            }, 400);
+        }
+
+        // Следующий бой
+        function nextBattle() {
+            if (player.currentHp <= 0) {
+                // Воскрешение с половиной здоровья
+                player.currentHp = Math.floor(player.maxHp / 2);
+                addLog('✨ Вы воскресли с половиной здоровья!');
+            }
+
+            // Выбор следующего бота
+            currentBotIndex = (currentBotIndex + 1) % bots.length;
+            currentBot = {
+                ...bots[currentBotIndex],
+                currentHp: bots[currentBotIndex].maxHp
+            };
+
+            addLog(`⚔️ Новый противник: ${currentBot.name}!`);
+            addLog(`👹 Здоровье: ${currentBot.maxHp}, Урон: ${currentBot.damage}`);
+            
+            updateUI();
+        }
+
+        // Покупка улучшений
+        function buyUpgrade(type) {
+            const price = prices[type];
+            
+            if (player.gold < price) {
+                addLog('❌ Недостаточно золота!');
+                return;
+            }
+
+            player.gold -= price;
+
+            switch(type) {
+                case 'sword':
+                    player.swordLevel++;
+                    prices.sword = Math.floor(prices.sword * 1.5);
+                    addLog(`⚔️ Меч улучшен до уровня ${player.swordLevel}!`);
+                    break;
+                case 'hp':
+                    player.maxHp += 20;
+                    player.currentHp += 20;
+                    prices.hp = Math.floor(prices.hp * 1.4);
+                    addLog(`❤️ Максимальное здоровье увеличено до ${player.maxHp}!`);
+                    break;
+                case 'regen':
+                    player.regenLevel++;
+                    prices.regen = Math.floor(prices.regen * 1.5);
+                    addLog(`🔄 Регенерация улучшена до уровня ${player.regenLevel}!`);
+                    break;
+            }
+
+            updateUI();
+        }
+
+        // Обработчики кнопок
+        document.getElementById('attackBtn').addEventListener('click', playerAttack);
+        document.getElementById('restBtn').addEventListener('click', rest);
+        document.getElementById('nextBtn').addEventListener('click', nextBattle);
+
+        // Инициализация
+        updateUI();
+        
+        // Устанавливаем тему Telegram
+        if (tg.colorScheme === 'dark') {
+            document.body.style.background = 'linear-gradient(135deg, #0a0a1a 0%, #1a1a2e 100%)';
+        }
+
+        // Приветствие
+        addLog(`👋 Добро пожаловать, ${player.name}!`);
+        addLog(`⚔️ Ваш уровень: ${player.level}, Меч: +${player.swordLevel}`);
+    </script>
+</body>
+</html>
